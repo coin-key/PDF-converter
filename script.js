@@ -74,7 +74,7 @@ document.getElementById("openPdfButton")
     });
 
 document.getElementById("savePreset")
-    .addEventListener("click",() => {
+    .addEventListener("click", () => {
 
         const name =
             document.getElementById(
@@ -248,7 +248,7 @@ document.getElementById("deletePreset")
     });
 
 document.getElementById("presetSelect")
-    .addEventListener("change",() => {
+    .addEventListener("change", () => {
 
         const name =
             document.getElementById(
@@ -272,38 +272,39 @@ document.getElementById("refreshPreview")
 document.getElementById("exportPdf")
     .addEventListener("click", exportPdf);
 
-const previewInputs = [
-    "upperLeft",
-    "upperRight",
-    "upperTop",
-    "upperBottom",
-    "lowerLeft",
-    "lowerRight",
-    "lowerTop",
-    "lowerBottom"
-];
+document.getElementById("syncUpperLower")
+    .addEventListener("change",updateSyncState);
 
-previewInputs.forEach(id => {
-
-    document
-        .getElementById(id)
-        .addEventListener(
-            "input",
-            () => {
-                if(pdfDoc){
-                    renderCurrentPage();
-                }
-            }
-        );
-
-});
-
-const linkedIds = [
+const fields = [
     "Left",
     "Right",
     "Top",
     "Bottom"
 ];
+
+for (const name of fields) {
+
+    document.getElementById("upper" + name)
+        .addEventListener("input", () => {
+
+            syncField(
+                "upper" + name,
+                "lower" + name
+            );
+
+            if (pdfDoc) {
+                renderCurrentPage();
+            }
+        });
+
+    document.getElementById("lower" + name)
+        .addEventListener("input", () => {
+
+            if (pdfDoc) {
+                renderCurrentPage();
+            }
+        });
+}
 
 const defaultPresets = {
 
@@ -524,9 +525,7 @@ function collectSettings() {
     };
 }
 
-function applySettings(
-    settings
-) {
+function applySettings(settings) {
 
     document.getElementById(
         "splitPages"
@@ -594,7 +593,7 @@ function applySettings(
         settings.text.pageNumberPosition;
 
         document.getElementById(
-            "linkUpperLower"
+            "syncUpperLower"
         ).checked = false;
 
     updateUI();
@@ -1256,46 +1255,6 @@ async function addSplitPage(
     );
 }
 
-function syncUpperToLower() {
-
-    const link =
-        document.getElementById(
-            "linkUpperLower"
-        );
-
-    if (!link.checked) {
-        return;
-    }
-
-    document.getElementById(
-        "lowerLeft"
-    ).value =
-    document.getElementById(
-        "upperLeft"
-    ).value;
-
-    document.getElementById(
-        "lowerRight"
-    ).value =
-    document.getElementById(
-        "upperRight"
-    ).value;
-
-    document.getElementById(
-        "lowerTop"
-    ).value =
-    document.getElementById(
-        "upperTop"
-    ).value;
-
-    document.getElementById(
-        "lowerBottom"
-    ).value =
-    document.getElementById(
-        "upperBottom"
-    ).value;
-}
-
 function validateSettings(settings) {
 
     const errors = [];
@@ -1549,6 +1508,70 @@ function refreshPresetList() {
     });
 }
 
+function syncSingleValue(
+    sourceId,
+    targetId
+) {
+
+    if (
+        !document.getElementById(
+            "syncUpperLower"
+        ).checked
+    ) {
+        return;
+    }
+
+    document.getElementById(
+        targetId
+    ).value =
+        document.getElementById(
+            sourceId
+        ).value;
+}
+
+function syncField(
+    sourceId,
+    targetId
+) {
+
+    if (
+        !document.getElementById(
+            "syncUpperLower"
+        ).checked
+    ) {
+        return;
+    }
+
+    document.getElementById(
+        targetId
+    ).value =
+        document.getElementById(
+            sourceId
+        ).value;
+}
+
+function updateSyncState() {
+
+    const synced =
+        document.getElementById(
+            "syncUpperLower"
+        ).checked;
+
+    const fields = [
+        "Left",
+        "Right",
+        "Top",
+        "Bottom"
+    ];
+
+    for (const name of fields) {
+
+        document.getElementById(
+            "lower" + name
+        ).disabled = synced;
+    }
+}
+
 function updateUI() {
 
     const split =
@@ -1562,18 +1585,9 @@ function updateUI() {
         split ? "block" : "none";
 }
 
-for (const name of linkedIds) {
-
-    document
-        .getElementById("upper" + name)
-        .addEventListener(
-            "input",
-            syncUpperToLower
-        );
-}
-
 loadPresets();
 refreshPresetList();
+updateSyncState();
 
 applySettings(
     presets[
