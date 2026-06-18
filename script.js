@@ -7,6 +7,7 @@ let currentPage = 1;
 let pdfFile = null;
 let notoFontBytes = null;
 let previewPdfUrl = null;
+let presets = {};
 
 const pdfInput = document.getElementById("pdfInput");
 
@@ -25,8 +26,7 @@ pdfInput.addEventListener("change", loadPdf);
 
 splitCheckbox.addEventListener("change", updateUI);
 
-document
-    .getElementById("prevPage")
+document.getElementById("prevPage")
     .addEventListener("click", () => {
         if (!pdfDoc) return;
         if (currentPage > 1) {
@@ -35,8 +35,7 @@ document
         }
     });
 
-document
-    .getElementById("nextPage")
+document.getElementById("nextPage")
     .addEventListener("click", () => {
         if (!pdfDoc) return;
         if (currentPage < pdfDoc.numPages) {
@@ -48,39 +47,229 @@ document
 document.getElementById("openPdfButton")
     .addEventListener("click", () => {
 
-            console.log(
-                "clicked",
-                previewPdfUrl
+        console.log(
+            "clicked",
+            previewPdfUrl
+        );
+
+        if (!previewPdfUrl) {
+
+            alert(
+                "previewPdfUrl is null"
             );
 
-            if (!previewPdfUrl) {
+            return;
+        }
 
-                alert(
-                    "previewPdfUrl is null"
-                );
+        const w =
+            window.open(
+                previewPdfUrl,
+                "_blank"
+            );
 
-                return;
-            }
+        console.log(
+            "window",
+            w
+        );
+    });
 
-            const w =
-                window.open(
-                    previewPdfUrl,
-                    "_blank"
-                );
+document.getElementById("savePreset")
+    .addEventListener("click",() => {
 
-            console.log(
-                "window",
-                w
+        const name =
+            document.getElementById(
+                "presetSelect"
+            ).value;
+
+        if (
+            !name
+        ) {
+            return;
+        }
+
+        if (
+            presets[name]
+            .builtIn
+        ) {
+
+            alert(
+                "組み込みプリセットは上書きできません"
+            );
+
+            return;
+        }
+
+        presets[name]
+            .settings =
+            collectSettings();
+
+        savePresets();
+    });
+
+document.getElementById("saveAsPreset")
+    .addEventListener("click", () => {
+
+        const name =
+            prompt(
+                "プリセット名"
+            );
+
+        if (
+            !name
+        ) {
+            return;
+        }
+
+        if (
+            presets[name]
+        ) {
+
+            alert(
+                "同名のプリセットが存在します"
+            );
+
+            return;
+        }
+
+        presets[name] = {
+
+            builtIn: false,
+
+            settings:
+                collectSettings()
+        };
+
+        savePresets();
+
+        refreshPresetList();
+
+        document
+            .getElementById(
+                "presetSelect"
+            )
+            .value =
+            name;
+    });
+
+document.getElementById("renamePreset")
+    .addEventListener("click", () => {
+
+        const oldName =
+            document.getElementById(
+                "presetSelect"
+            ).value;
+
+        if (
+            !oldName
+        ) {
+            return;
+        }
+
+        const newName =
+            prompt(
+                "新しい名前",
+                oldName
+            );
+
+        if (
+            !newName ||
+            newName === oldName
+        ) {
+            return;
+        }
+
+        if (
+            presets[newName]
+        ) {
+
+            alert(
+                "同名のプリセットが存在します"
+            );
+
+            return;
+        }
+
+        presets[newName] =
+            presets[oldName];
+
+        delete presets[oldName];
+
+        savePresets();
+
+        refreshPresetList();
+
+        document
+            .getElementById(
+                "presetSelect"
+            )
+            .value =
+            newName;
+    });
+
+document.getElementById("deletePreset")
+    .addEventListener("click", () => {
+
+        const name =
+            document.getElementById(
+                "presetSelect"
+            ).value;
+
+        if (
+            !name
+        ) {
+            return;
+        }
+
+        if (
+            presets[name]
+            .builtIn
+        ) {
+
+            alert(
+                "組み込みプリセットは削除できません"
+            );
+
+            return;
+        }
+
+        if (
+            !confirm(
+                `"${name}" を削除しますか？`
+            )
+        ) {
+            return;
+        }
+
+        delete presets[name];
+
+        savePresets();
+
+        refreshPresetList();
+    });
+
+document.getElementById("presetSelect")
+    .addEventListener("change",() => {
+
+        const name =
+            document.getElementById(
+                "presetSelect"
+            ).value;
+
+        if (
+            presets[name]
+        ) {
+
+            applySettings(
+                presets[name]
+                .settings
             );
         }
-    );
+    });
 
-document
-    .getElementById("refreshPreview")
+document.getElementById("refreshPreview")
     .addEventListener("click", renderCurrentPage);
 
-document
-    .getElementById("exportPdf")
+document.getElementById("exportPdf")
     .addEventListener("click", exportPdf);
 
 const previewInputs = [
@@ -108,6 +297,99 @@ previewInputs.forEach(id => {
         );
 
 });
+
+const linkedIds = [
+    "Left",
+    "Right",
+    "Top",
+    "Bottom"
+];
+
+const defaultPresets = {
+
+    "空白": {
+
+        builtIn: true,
+
+        settings: {
+
+            crop: {
+
+                split: false,
+
+                upper: {
+                    left: 0,
+                    right: 100,
+                    top: 0,
+                    bottom: 100
+                },
+
+                lower: {
+                    left: 0,
+                    right: 100,
+                    top: 0,
+                    bottom: 100
+                }
+            },
+
+            text: {
+
+                titleText: "",
+
+                titleTextPosition:
+                    "top-center",
+
+                pageNumberEnabled:
+                    false,
+
+                pageNumberPosition:
+                    "bottom-right"
+            }
+        }
+    },
+
+    "CG": {
+
+        builtIn: true,
+
+        settings: {
+
+            crop: {
+
+                split: true,
+
+                upper: {
+                    left: 15,
+                    right: 85,
+                    top: 21,
+                    bottom: 97
+                },
+
+                lower: {
+                    left: 15,
+                    right: 85,
+                    top: 8,
+                    bottom: 84
+                }
+            },
+
+            text: {
+
+                titleText:
+                    "CG 第N回",
+
+                titleTextPosition:
+                    "bottom-left",
+
+                pageNumberEnabled:
+                    true,
+
+                pageNumberPosition:
+                    "bottom-right"
+            }
+        }
+    }
+};
 
 async function loadPdf(event) {
 
@@ -228,6 +510,99 @@ function getTextSettings() {
                 "pageNumberPosition"
             ).value
     };
+}
+
+function collectSettings() {
+
+    return {
+
+        crop:
+            getCropSettings(),
+
+        text:
+            getTextSettings()
+    };
+}
+
+function applySettings(
+    settings
+) {
+
+    document.getElementById(
+        "splitPages"
+    ).checked =
+        settings.crop.split;
+
+    document.getElementById(
+        "upperLeft"
+    ).value =
+        settings.crop.upper.left;
+
+    document.getElementById(
+        "upperRight"
+    ).value =
+        settings.crop.upper.right;
+
+    document.getElementById(
+        "upperTop"
+    ).value =
+        settings.crop.upper.top;
+
+    document.getElementById(
+        "upperBottom"
+    ).value =
+        settings.crop.upper.bottom;
+
+    document.getElementById(
+        "lowerLeft"
+    ).value =
+        settings.crop.lower.left;
+
+    document.getElementById(
+        "lowerRight"
+    ).value =
+        settings.crop.lower.right;
+
+    document.getElementById(
+        "lowerTop"
+    ).value =
+        settings.crop.lower.top;
+
+    document.getElementById(
+        "lowerBottom"
+    ).value =
+        settings.crop.lower.bottom;
+
+    document.getElementById(
+        "titleText"
+    ).value =
+        settings.text.titleText;
+
+    document.getElementById(
+        "titleTextPosition"
+    ).value =
+        settings.text.titleTextPosition;
+
+    document.getElementById(
+        "enablePageNumber"
+    ).checked =
+        settings.text.pageNumberEnabled;
+
+    document.getElementById(
+        "pageNumberPosition"
+    ).value =
+        settings.text.pageNumberPosition;
+
+        document.getElementById(
+            "linkUpperLower"
+        ).checked = false;
+
+    updateUI();
+
+    if (pdfDoc) {
+
+        renderCurrentPage();
+    }
 }
 
 async function renderCurrentPage() {
@@ -881,23 +1256,6 @@ async function addSplitPage(
     );
 }
 
-const linkedIds = [
-    "Left",
-    "Right",
-    "Top",
-    "Bottom"
-];
-
-for (const name of linkedIds) {
-
-    document
-        .getElementById("upper" + name)
-        .addEventListener(
-            "input",
-            syncUpperToLower
-        );
-}
-
 function syncUpperToLower() {
 
     const link =
@@ -1128,6 +1486,69 @@ function getPosition(
     }
 }
 
+function loadPresets() {
+
+    const saved =
+        localStorage.getItem(
+            "pdfPresets"
+        );
+
+    if (saved) {
+
+        presets =
+            JSON.parse(saved);
+
+        return;
+    }
+
+    presets =
+        structuredClone(
+            defaultPresets
+        );
+
+    savePresets();
+}
+
+function savePresets() {
+
+    localStorage.setItem(
+        "pdfPresets",
+        JSON.stringify(
+            presets
+        )
+    );
+}
+
+function refreshPresetList() {
+
+    const select =
+        document.getElementById(
+            "presetSelect"
+        );
+
+    select.innerHTML = "";
+
+    Object.keys(
+        presets
+    ).forEach(name => {
+
+        const option =
+            document.createElement(
+                "option"
+            );
+
+        option.value =
+            name;
+
+        option.textContent =
+            name;
+
+        select.appendChild(
+            option
+        );
+    });
+}
+
 function updateUI() {
 
     const split =
@@ -1139,6 +1560,46 @@ function updateUI() {
         "lowerSettings"
     ).style.display =
         split ? "block" : "none";
+}
+
+for (const name of linkedIds) {
+
+    document
+        .getElementById("upper" + name)
+        .addEventListener(
+            "input",
+            syncUpperToLower
+        );
+}
+
+loadPresets();
+refreshPresetList();
+
+applySettings(
+    presets[
+        Object.keys(
+            presets
+        )[0]
+    ].settings
+);
+
+const firstPreset =
+    Object.keys(
+        presets
+    )[0];
+
+if (firstPreset) {
+
+    document.getElementById(
+        "presetSelect"
+    ).value =
+        firstPreset;
+
+    applySettings(
+        presets[
+            firstPreset
+        ].settings
+    );
 }
 
 updateUI();
